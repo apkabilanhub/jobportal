@@ -1,0 +1,56 @@
+services:
+  mysql:
+    image: mysql:9
+    environment:
+      MYSQL_DATABASE: job_portal
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  api:
+    build:
+      context: ./frontend
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: ""
+      DB_NAME: job_portal
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: replace-with-a-long-random-secret
+      REFRESH_TOKEN_SECRET: replace-with-another-long-random-secret
+      CORS_ORIGINS: http://localhost:5173
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./frontend/uploads:/app/uploads
+    depends_on:
+      - mysql
+      - redis
+
+  frontend:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_API_PROXY_TARGET: http://api:4000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+    depends_on:
+      - api
+
+volumes:
+  mysql_data:
+  redis_data:
