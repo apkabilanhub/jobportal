@@ -1,4 +1,20 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: talentra
+      POSTGRES_USER: talentra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talentra-local-only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talentra -d talentra"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   mysql:
     image: mysql:9
     environment:
@@ -10,6 +26,14 @@ services:
       - mysql_data:/var/lib/mysql
       - ./sql/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./sql/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./sql/03_matching_procedures.sql:/docker-entrypoint-initdb.d/03_matching_procedures.sql:ro
+      - ./sql/04_demo_job_details.sql:/docker-entrypoint-initdb.d/04_demo_job_details.sql:ro
+      - ./sql/05_company_profiles.sql:/docker-entrypoint-initdb.d/05_company_profiles.sql:ro
+      - ./sql/06_marketplace_features.sql:/docker-entrypoint-initdb.d/06_marketplace_features.sql:ro
+      - ./sql/07_marketplace_matching.sql:/docker-entrypoint-initdb.d/07_marketplace_matching.sql:ro
+      - ./sql/08_calendar_sync.sql:/docker-entrypoint-initdb.d/08_calendar_sync.sql:ro
+      - ./sql/09_trust_and_moderation.sql:/docker-entrypoint-initdb.d/09_trust_and_moderation.sql:ro
+      - ./sql/10_recruiter_demo_workflow.sql:/docker-entrypoint-initdb.d/10_recruiter_demo_workflow.sql:ro
 
   redis:
     image: redis:7-alpine
@@ -22,14 +46,27 @@ services:
     build:
       context: ./frontend
     environment:
+      NODE_ENV: ${NODE_ENV:-development}
       DB_HOST: mysql
-      DB_USER: root
-      DB_PASSWORD: ""
-      DB_NAME: job_portal
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_NAME: ${DB_NAME:-job_portal}
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: replace-with-a-long-random-secret
-      REFRESH_TOKEN_SECRET: replace-with-another-long-random-secret
-      CORS_ORIGINS: http://localhost:5173
+      ELASTIC_URL: ${ELASTIC_URL:-}
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-random-secret}
+      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:-replace-with-another-long-random-secret}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-no-reply@jobportal.local}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      GOOGLE_CALENDAR_ACCESS_TOKEN: ${GOOGLE_CALENDAR_ACCESS_TOKEN:-}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
+      MICROSOFT_CALENDAR_ACCESS_TOKEN: ${MICROSOFT_CALENDAR_ACCESS_TOKEN:-}
     ports:
       - "4000:4000"
     volumes:
@@ -38,19 +75,51 @@ services:
       - mysql
       - redis
 
-  frontend:
-    image: node:24-alpine
-    working_dir: /app
-    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+  spring-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
     environment:
-      VITE_API_PROXY_TARGET: http://api:4000
+      PORT: 8080
+      DATABASE_URL: jdbc:postgresql://postgres:5432/talentra
+      DATABASE_USERNAME: talentra
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-talentra-local-only}
+      JWT_SECRET: ${JWT_SECRET:-development-secret-change-this-before-production-1234567890}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
+      STORAGE_MODE: ${STORAGE_MODE:-local}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-localhost}
+      SMTP_PORT: ${SMTP_PORT:-25}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      REQUIRE_VERIFIED_EMAIL: ${REQUIRE_VERIFIED_EMAIL:-false}
     ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "5173:80"
     depends_on:
       - api
 
 volumes:
+  postgres_data:
   mysql_data:
   redis_data:

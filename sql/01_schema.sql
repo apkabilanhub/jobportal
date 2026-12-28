@@ -1,9 +1,15 @@
 CREATE DATABASE IF NOT EXISTS job_portal;
 USE job_portal;
 
+DROP PROCEDURE IF EXISTS assert_true;
+DROP PROCEDURE IF EXISTS refresh_candidate_job_matches_for_candidate;
+DROP PROCEDURE IF EXISTS refresh_candidate_job_matches;
+
 SET FOREIGN_KEY_CHECKS = 0;
 DROP VIEW IF EXISTS analytics_application_summary, analytics_wallet_summary;
-DROP TABLE IF EXISTS payment_idempotency, resume_parsed_data,
+DROP TABLE IF EXISTS trust_audit_events, job_trust_visibility, job_trust_reports, approved_job_sources, company_trust,
+    calendar_sync_events, candidate_match_preferences, organisation_company, interview_responses, job_listing_sources, job_alert_matches, recruiter_shortlist, application_messages,
+    payment_idempotency, resume_parsed_data,
     recruiter_application_note, interview_schedule,
     password_reset_token, refresh_session, saved_job,
     candidate_job_matches,
@@ -17,7 +23,7 @@ DROP TABLE IF EXISTS payment_idempotency, resume_parsed_data,
     support_ticket, faq,
     audit_log, audit_events, role_permissions, blocked_entities,
     job_alerts, notifications, notification_types, user_preferences,
-    country_lookup, industry_lookup,
+    location_lookup, country_lookup, industry_lookup,
     consultant_shortlists, consultant_assignments, sourcing_requests,
     gig_ratings, gig_assignments, gig_applications, gig_requests,
     session_devices, login_sessions, devices,
@@ -191,7 +197,8 @@ CREATE TABLE companies (
     company_name VARCHAR(150) NOT NULL,
     industry VARCHAR(100),
     founded_year INT,
-    website VARCHAR(255)
+    website VARCHAR(255),
+    company_description TEXT
 );
 
 CREATE TABLE company_locations (
@@ -235,6 +242,10 @@ CREATE TABLE job_postings (
     posted_date DATE NOT NULL,
     availability_status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
     consultant_allowed BOOLEAN NOT NULL DEFAULT FALSE,
+    job_description TEXT,
+    responsibilities TEXT,
+    requirements TEXT,
+    benefits TEXT,
     FOREIGN KEY (organisation_id) REFERENCES organisations(organisation_id),
     FOREIGN KEY (company_id) REFERENCES companies(company_id),
     FOREIGN KEY (recruiter_id) REFERENCES recruiters(recruiter_id),
@@ -1077,9 +1088,10 @@ CREATE TABLE candidate_job_matches (
 );
 
 DELIMITER //
-CREATE PROCEDURE refresh_candidate_job_matches()
+CREATE PROCEDURE refresh_candidate_job_matches_for_candidate(IN p_candidate_id INT)
 BEGIN
-    DELETE FROM candidate_job_matches;
+    DELETE FROM candidate_job_matches
+    WHERE p_candidate_id IS NULL OR candidate_id = p_candidate_id;
 
     INSERT INTO candidate_job_matches (
         candidate_id, job_id, skill_match_score, experience_score,
@@ -1110,6 +1122,7 @@ BEGIN
                SUM(si.idf * si.idf) AS norm_squared
         FROM candidate_skills cs
         JOIN skill_idf si ON si.skill_id = cs.skill_id
+        WHERE p_candidate_id IS NULL OR cs.candidate_id = p_candidate_id
         GROUP BY cs.candidate_id
     ),
     job_norm AS (
@@ -1127,6 +1140,7 @@ BEGIN
         JOIN job_skills js ON js.skill_id = cs.skill_id
         JOIN skill_idf si ON si.skill_id = cs.skill_id
         JOIN open_jobs j ON j.job_id = js.job_id
+        WHERE p_candidate_id IS NULL OR cs.candidate_id = p_candidate_id
         GROUP BY cs.candidate_id, js.job_id
     ),
     pair_scores AS (
@@ -1170,6 +1184,7 @@ BEGIN
         LEFT JOIN candidate_norm cn ON cn.candidate_id = c.candidate_id
         LEFT JOIN job_norm jn ON jn.job_id = j.job_id
         LEFT JOIN match_dot md ON md.candidate_id = c.candidate_id AND md.job_id = j.job_id
+        WHERE p_candidate_id IS NULL OR c.candidate_id = p_candidate_id
     ),
     weighted_scores AS (
         SELECT candidate_id, job_id,
@@ -1194,6 +1209,11 @@ BEGIN
            education_score, location_score, salary_score,
            ROUND(final_score, 2), candidate_rank
     FROM ranked_matches;
+END//
+
+CREATE PROCEDURE refresh_candidate_job_matches()
+BEGIN
+    CALL refresh_candidate_job_matches_for_candidate(NULL);
 END//
 DELIMITER ;
 

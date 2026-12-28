@@ -1,0 +1,17 @@
+{
+  "name": "Talentra",
+  "short_name": "Talentra",
+  "description": "Job search and recruitment platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#253247",
+  "icons": [
+    {
+      "src": "/talentra-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

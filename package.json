@@ -9,7 +9,12 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm --prefix frontend test",
+    "smoke:http": "node scripts/smokeHttp.mjs",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "test:backend": "mvn -f backend/pom.xml test",
+    "run:spring": "mvn -f backend/pom.xml spring-boot:run",
+    "generate:normal": "node scripts/generate_normal_jobs.js 500"
   },
   "keywords": [],
   "author": "",

@@ -1,16 +1,29 @@
-# React + Vite
+# Talentra frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The portal uses React, JavaScript, CSS and Vite. It calls the Express API and uses Socket.IO for notifications.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From the project root, initialize MySQL with the schema and seed as described in the [main README](../README.md). Then run the API and UI in separate terminals.
 
-## React Compiler
+```bash
+cd frontend
+npm ci
+npm run server
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+cd frontend
+npm run dev
+```
 
-## Expanding the Oxlint configuration
+Vite proxies API requests to the local API. Run `npm run build` for the production bundle and `npm test` for the test suite. API tests require a configured MySQL database.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Portal views
+
+- Company profiles show 500 real businesses. Official websites and headquarters are shown when known; missing facts are not invented.
+- The development catalogue has 1000 sample roles, with two sample roles per company. These are not verified vacancies.
+- The first 100 company marks are bundled locally. The other 400 use favicons from each company's official website through the existing favicon service, with initials as a fallback.
+- Candidates can view application timelines and build a career roadmap from a target job’s listed skills.
+- Recruiters can view their dashboard and open the application pipeline.
+- Roadmap checklist progress is saved in the current browser.

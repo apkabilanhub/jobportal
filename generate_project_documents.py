@@ -220,19 +220,20 @@ def create_document(er_path, arch_path):
             run.font.color.rgb = RGBColor(255, 255, 255)
             run.bold = True
     technologies = [
-        ("Frontend", "React 19 and Vite", "Pages, forms, navigation, tables and dialogs"),
+        ("Frontend", "React 19, JavaScript, CSS and Vite", "Responsive portal, company profiles and career views"),
         ("Backend", "Node.js and Express", "Authentication, validation and REST API"),
         ("Database", "MySQL 9", "Users, jobs, applications and all major records"),
         ("Authentication", "JWT and bcrypt", "Login sessions and password hashing"),
         ("Cache", "Redis plus direct-MySQL fallback", "Faster repeated queries"),
         ("Search", "MySQL fallback; Elasticsearch optional", "Job search and future full-text scaling"),
-        ("Realtime", "Socket.IO", "Live notifications and future chat"),
+        ("Realtime", "Socket.IO", "Live notifications"),
         ("Files", "Multer and resume parsing", "Upload PDF, DOC, DOCX and extract text"),
         ("Payment", "Payment foundation plus Stripe package", "Payment orders, webhooks and idempotency"),
         ("Logging", "Pino", "Structured API request and error logs"),
         ("API Documentation", "Swagger UI", "REST API reference"),
         ("Deployment", "Docker Compose and GitHub Actions", "Containers and automated validation"),
-        ("Testing", "Vitest, Supertest, SQL tests", "Frontend, API and database validation"),
+        ("Testing", "Vitest, React Testing Library, Supertest, Oxlint and SQL tests", "Frontend, API and database validation"),
+        ("Career tools", "React and Express with MySQL", "Application timelines, recruiter dashboard and skill-gap roadmaps"),
     ]
     for row in technologies:
         cells = tech_table.add_row().cells
@@ -297,13 +298,16 @@ def create_document(er_path, arch_path):
         "Complete profile and resume information.",
         "Search jobs and save useful roles.",
         "Open a job and submit an application.",
-        "Track the application from Applied to Hired or Rejected.",
+        "View the dated application timeline.",
+        "Choose a target job and build a career roadmap from listed skills.",
     ]:
         doc.add_paragraph(text, style="List Number")
 
     doc.add_heading("Recruiter Workflow", 2)
     for text in [
         "Sign in as employer or recruiter.",
+        "Open the recruiter dashboard to review assigned jobs and application stages.",
+        "Open the recruiter dashboard for stage counts and assigned jobs.",
         "Open the application pipeline.",
         "Review candidate profile and resume.",
         "Add private notes.",
@@ -343,12 +347,13 @@ def create_document(er_path, arch_path):
     add_doc_heading(doc, "9. Search and Advanced Features", 1)
     for text in [
         "Search by title, skill, company, location, work type, experience and salary.",
+        "View company profiles, office locations and open roles by type.",
         "Save and remove jobs.",
         "View and edit candidate profile.",
         "Upload, save and manage resume versions.",
         "Apply with a resume link, cover note and consent.",
         "Schedule interviews and add recruiter notes.",
-        "Use Socket.IO for future real-time notifications.",
+        "Receive real-time notifications through Socket.IO.",
         "Create payment orders with idempotency support.",
         "Use Redis caching when available.",
         "Use Elasticsearch when enabled and MySQL when unavailable.",
@@ -554,7 +559,7 @@ def create_presentation(er_path, arch_path):
 
     slide = add_slide("3. Technology Stack")
     add_cards(slide, [
-        ("Frontend", "React 19\nVite\nAccessible responsive UI"),
+        ("Frontend", "React 19\nJavaScript and CSS\nVite"),
         ("Backend", "Node.js\nExpress\nJWT\nbcrypt"),
         ("Database", "MySQL 9\nForeign keys\nTriggers\nViews\nIndexes"),
     ], y=1.7)
@@ -577,12 +582,15 @@ def create_presentation(er_path, arch_path):
         "Upload or link a resume.",
         "Search jobs and save suitable roles.",
         "Submit an application with a cover note.",
-        "Track status until completion.",
+        "View the dated application timeline.",
+        "Build a career roadmap for a target job.",
     ])
 
     slide = add_slide("7. Recruiter Workflow")
     add_bullets(slide, [
         "Sign in as employer or recruiter.",
+        "Open the recruiter dashboard to review assigned jobs and application stages.",
+        "Open the recruiter dashboard for stage counts and assigned jobs.",
         "Open the application pipeline.",
         "Review candidate profile and resume.",
         "Add private recruiter notes.",
@@ -599,7 +607,9 @@ def create_presentation(er_path, arch_path):
 
     slide = add_slide("9. Advanced Features")
     add_bullets(slide, [
-        "200 demonstration jobs and company directory.",
+        "Company profiles with offices, job types and open roles.",
+        "Application timelines and recruiter dashboard.",
+        "Career roadmaps with skill gaps and learning steps.",
         "Saved jobs and resume versions.",
         "Advanced search by salary, experience, company and location.",
         "Resume parsing for PDF, DOC and DOCX files.",

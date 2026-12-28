@@ -96,7 +96,7 @@ BEGIN
   SAVEPOINT negative_savepoint;
   INSERT INTO users(email,full_name,role_name,password_hash) VALUES ('duplicate.employer@example.com','Duplicate Employer','EMPLOYER','test');
   SET @dupe_employer_user=(SELECT user_id FROM users WHERE email='duplicate.employer@example.com');
-  INSERT INTO employers(user_id,company_name) VALUES (@dupe_employer_user,'Acme Analytics');
+  INSERT INTO employers(user_id,company_name) VALUES (@dupe_employer_user,'Infosys');
   SET @negative_employer=0;
 END//
 
